@@ -1,0 +1,1734 @@
+{
+  "meta": {
+    "generated_at": "2026-12-05T02:14:58+08:00",
+    "python": "3.11.2",
+    "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.36",
+    "git_head": "7b92ccd",
+    "wall_s": 24.93,
+    "counts": {
+      "n_ok": 48,
+      "n_cancel": 16,
+      "n_miss": 8,
+      "n_burst": 32,
+      "n_clean": 150
+    }
+  },
+  "scenarios": {
+    "edge": [
+      {
+        "name": "s1-disconnect-cancel",
+        "title": "中途断开 + 取消沿链传递 + 同连接兄弟请求不受影响",
+        "mode": "edge",
+        "passed": true,
+        "checks_passed": 12,
+        "checks_total": 12,
+        "checks": [
+          {
+            "name": "canceled-stream reaches terminal cancelled",
+            "passed": true,
+            "detail": "status=cancelled"
+          },
+          {
+            "name": "sibling on same connection completes",
+            "passed": true,
+            "detail": "status=ok answer=sibling-survived"
+          },
+          {
+            "name": "cancel propagated through all six trace points",
+            "passed": true,
+            "detail": "hops=['client-tx', 'entry-rx', 'entry-tx', 'mid-rx', 'mid-tx', 'backend-rx']"
+          },
+          {
+            "name": "sibling used the same client connection (no client reconnect)",
+            "passed": true,
+            "detail": "client conn generations=1"
+          },
+          {
+            "name": "backend terminated the disconnected request as cancelled",
+            "passed": true,
+            "detail": "terminal=cancelled"
+          },
+          {
+            "name": "cancel of disconnected request reached backend across the chain",
+            "passed": true,
+            "detail": "hops=['client-tx', 'entry-rx', 'entry-tx', 'mid-rx', 'mid-tx', 'backend-rx']"
+          },
+          {
+            "name": "post-disconnect query returns the request under original id",
+            "passed": true,
+            "detail": "found=True req_id=s1-gone"
+          },
+          {
+            "name": "retrieved terminal state is the cancelled outcome",
+            "passed": true,
+            "detail": "record.status=cancelled"
+          },
+          {
+            "name": "query served by entry-store",
+            "passed": true,
+            "detail": "served_by=entry-store"
+          },
+          {
+            "name": "completed sibling result also retrievable by original id",
+            "passed": true,
+            "detail": "served_by=entry-store"
+          },
+          {
+            "name": "exactly one client->entry drop was injected (the abort)",
+            "passed": true,
+            "detail": "drops=1"
+          },
+          {
+            "name": "proxy segments stayed up during S1",
+            "passed": true,
+            "detail": "proxy drops=0"
+          }
+        ],
+        "tx_frames": 39,
+        "tx_wire_bytes": 3630
+      },
+      {
+        "name": "s2-late-result",
+        "title": "迟到结果：取消与完成赛跑，结果按原身份回查",
+        "mode": "edge",
+        "passed": true,
+        "checks_passed": 6,
+        "checks_total": 6,
+        "checks": [
+          {
+            "name": "backend produced OK result before cancellation was observed",
+            "passed": true,
+            "detail": "terminal_t=0.3711 status=ok cancel_backend_rx_t=0.6045"
+          },
+          {
+            "name": "late cancel is rejected at the completed job (result survives)",
+            "passed": true,
+            "detail": "event={'t': 0.6045, 'event': 'cancel-after-complete', 'req_id': 's2-late-edge', 'status': 'ok'}"
+          },
+          {
+            "name": "authoritative archive holds the late record",
+            "passed": true,
+            "detail": "owner=entry-result live_records=1"
+          },
+          {
+            "name": "late result retrieved by original req_id with payload intact",
+            "passed": true,
+            "detail": "found=True status=ok answer=late-result-payload-42"
+          },
+          {
+            "name": "query answered by entry-store",
+            "passed": true,
+            "detail": "served_by=entry-store"
+          },
+          {
+            "name": "unknown identity returns found=false (no phantom record)",
+            "passed": true,
+            "detail": "found=False"
+          }
+        ],
+        "tx_frames": 18,
+        "tx_wire_bytes": 1694
+      },
+      {
+        "name": "s3-sequential-reconnect",
+        "title": "两层代理相继重连：按原身份重挂，在途请求不重跑、兄弟流不被杀",
+        "mode": "edge",
+        "passed": true,
+        "checks_passed": 9,
+        "checks_total": 9,
+        "checks": [
+          {
+            "name": "mid re-attached both in-flight requests on the new entry->mid stream",
+            "passed": true,
+            "detail": "reattach events=3"
+          },
+          {
+            "name": "backend re-attached in-flight jobs on the new mid->backend stream",
+            "passed": true,
+            "detail": "backend reattach reqs=['s3-cancel-after-edge', 's3-main-edge', 's3-sibling-edge']"
+          },
+          {
+            "name": "main request completed across both reconnects with original identity",
+            "passed": true,
+            "detail": "status=ok answer=main-across-two-reconnects"
+          },
+          {
+            "name": "sibling request on the untouched client connection completed",
+            "passed": true,
+            "detail": "status=ok"
+          },
+          {
+            "name": "post-reconnect cancel still reaches and stops the backend job",
+            "passed": true,
+            "detail": "status=cancelled"
+          },
+          {
+            "name": "client->entry connection was never torn down",
+            "passed": true,
+            "detail": "client conn gens=1"
+          },
+          {
+            "name": "each proxy segment suffered exactly one injected drop",
+            "passed": true,
+            "detail": "entry->mid drops=1 mid->backend drops=1"
+          },
+          {
+            "name": "both proxies re-drove their active req_id registries after reconnect",
+            "passed": true,
+            "detail": "entry redrives=3 mid redrives=3"
+          },
+          {
+            "name": "all three identities queryable after sequential reconnects",
+            "passed": true,
+            "detail": "main_by=entry-store sib_by=entry-store cr_status=cancelled"
+          }
+        ],
+        "tx_frames": 45,
+        "tx_wire_bytes": 5017
+      }
+    ],
+    "backend": [
+      {
+        "name": "s1-disconnect-cancel",
+        "title": "中途断开 + 取消沿链传递 + 同连接兄弟请求不受影响",
+        "mode": "backend",
+        "passed": true,
+        "checks_passed": 12,
+        "checks_total": 12,
+        "checks": [
+          {
+            "name": "canceled-stream reaches terminal cancelled",
+            "passed": true,
+            "detail": "status=cancelled"
+          },
+          {
+            "name": "sibling on same connection completes",
+            "passed": true,
+            "detail": "status=ok answer=sibling-survived"
+          },
+          {
+            "name": "cancel propagated through all six trace points",
+            "passed": true,
+            "detail": "hops=['client-tx', 'entry-rx', 'entry-tx', 'mid-rx', 'mid-tx', 'backend-rx']"
+          },
+          {
+            "name": "sibling used the same client connection (no client reconnect)",
+            "passed": true,
+            "detail": "client conn generations=1"
+          },
+          {
+            "name": "backend terminated the disconnected request as cancelled",
+            "passed": true,
+            "detail": "terminal=cancelled"
+          },
+          {
+            "name": "cancel of disconnected request reached backend across the chain",
+            "passed": true,
+            "detail": "hops=['client-tx', 'entry-rx', 'entry-tx', 'mid-rx', 'mid-tx', 'backend-rx']"
+          },
+          {
+            "name": "post-disconnect query returns the request under original id",
+            "passed": true,
+            "detail": "found=True req_id=s1-gone"
+          },
+          {
+            "name": "retrieved terminal state is the cancelled outcome",
+            "passed": true,
+            "detail": "record.status=cancelled"
+          },
+          {
+            "name": "query served by backend-archive",
+            "passed": true,
+            "detail": "served_by=backend-archive"
+          },
+          {
+            "name": "completed sibling result also retrievable by original id",
+            "passed": true,
+            "detail": "served_by=backend-archive"
+          },
+          {
+            "name": "exactly one client->entry drop was injected (the abort)",
+            "passed": true,
+            "detail": "drops=1"
+          },
+          {
+            "name": "proxy segments stayed up during S1",
+            "passed": true,
+            "detail": "proxy drops=0"
+          }
+        ],
+        "tx_frames": 51,
+        "tx_wire_bytes": 5111
+      },
+      {
+        "name": "s2-late-result",
+        "title": "迟到结果：取消与完成赛跑，结果按原身份回查",
+        "mode": "backend",
+        "passed": true,
+        "checks_passed": 6,
+        "checks_total": 6,
+        "checks": [
+          {
+            "name": "backend produced OK result before cancellation was observed",
+            "passed": true,
+            "detail": "terminal_t=0.3711 status=ok cancel_backend_rx_t=0.6036"
+          },
+          {
+            "name": "late cancel is rejected at the completed job (result survives)",
+            "passed": true,
+            "detail": "event={'t': 0.6036, 'event': 'cancel-after-complete', 'req_id': 's2-late-backend', 'status': 'ok'}"
+          },
+          {
+            "name": "authoritative archive holds the late record",
+            "passed": true,
+            "detail": "owner=backend-result live_records=1"
+          },
+          {
+            "name": "late result retrieved by original req_id with payload intact",
+            "passed": true,
+            "detail": "found=True status=ok answer=late-result-payload-42"
+          },
+          {
+            "name": "query answered by backend-archive",
+            "passed": true,
+            "detail": "served_by=backend-archive"
+          },
+          {
+            "name": "unknown identity returns found=false (no phantom record)",
+            "passed": true,
+            "detail": "found=False"
+          }
+        ],
+        "tx_frames": 30,
+        "tx_wire_bytes": 3026
+      },
+      {
+        "name": "s3-sequential-reconnect",
+        "title": "两层代理相继重连：按原身份重挂，在途请求不重跑、兄弟流不被杀",
+        "mode": "backend",
+        "passed": true,
+        "checks_passed": 9,
+        "checks_total": 9,
+        "checks": [
+          {
+            "name": "mid re-attached both in-flight requests on the new entry->mid stream",
+            "passed": true,
+            "detail": "reattach events=3"
+          },
+          {
+            "name": "backend re-attached in-flight jobs on the new mid->backend stream",
+            "passed": true,
+            "detail": "backend reattach reqs=['s3-cancel-after-backend', 's3-main-backend', 's3-sibling-backend']"
+          },
+          {
+            "name": "main request completed across both reconnects with original identity",
+            "passed": true,
+            "detail": "status=ok answer=main-across-two-reconnects"
+          },
+          {
+            "name": "sibling request on the untouched client connection completed",
+            "passed": true,
+            "detail": "status=ok"
+          },
+          {
+            "name": "post-reconnect cancel still reaches and stops the backend job",
+            "passed": true,
+            "detail": "status=cancelled"
+          },
+          {
+            "name": "client->entry connection was never torn down",
+            "passed": true,
+            "detail": "client conn gens=1"
+          },
+          {
+            "name": "each proxy segment suffered exactly one injected drop",
+            "passed": true,
+            "detail": "entry->mid drops=1 mid->backend drops=1"
+          },
+          {
+            "name": "both proxies re-drove their active req_id registries after reconnect",
+            "passed": true,
+            "detail": "entry redrives=3 mid redrives=3"
+          },
+          {
+            "name": "all three identities queryable after sequential reconnects",
+            "passed": true,
+            "detail": "main_by=backend-archive sib_by=backend-archive cr_status=cancelled"
+          }
+        ],
+        "tx_frames": 63,
+        "tx_wire_bytes": 7585
+      }
+    ]
+  },
+  "query_benchmarks": [
+    {
+      "mode": "edge",
+      "workload": {
+        "n_ok": 48,
+        "n_cancel": 16,
+        "client_conn_generations": 1,
+        "workload_tx_frames": 624,
+        "workload_tx_wire_bytes": 58321,
+        "workload_frames_by_link": {
+          "client->entry": 208,
+          "entry->mid": 208,
+          "mid->backend": 208
+        },
+        "workload_bytes_by_link": {
+          "client->entry": 19196,
+          "entry->mid": 19563,
+          "mid->backend": 19562
+        },
+        "owner_store": "entry-result",
+        "owner_live_records_at_query": 64,
+        "archived_of_64": 64
+      },
+      "sequential_queries": {
+        "n": 72,
+        "n_found": 64,
+        "n_miss": 8,
+        "served_by": {
+          "entry-store": 72
+        },
+        "latency_ms": {
+          "n": 72,
+          "min_ms": 0.092,
+          "mean_ms": 0.13,
+          "p50_ms": 0.106,
+          "p95_ms": 0.213,
+          "p99_ms": 0.236,
+          "max_ms": 0.264
+        },
+        "tx_frames_total": 216,
+        "tx_wire_bytes_total": 25984,
+        "tx_frames_per_query": 3.0,
+        "tx_bytes_per_query": 360.89,
+        "tx_frames_by_link": {
+          "client->entry": 216
+        },
+        "tx_bytes_by_link": {
+          "client->entry": 25984
+        },
+        "counter_diff": {
+          "frames": {
+            "tx|client->entry|OPEN": 72,
+            "rx|client->entry|OPEN": 72,
+            "tx|client->entry|MSG": 72,
+            "tx|client->entry|CLOSE": 72,
+            "rx|client->entry|MSG": 72,
+            "rx|client->entry|CLOSE": 72
+          },
+          "wire_bytes": {
+            "tx|client->entry": 25984,
+            "rx|client->entry": 25984
+          },
+          "store_ops": {
+            "entry|get-hit": 64,
+            "entry|get-miss": 8
+          },
+          "corr_ops": {}
+        },
+        "per_query": [
+          {
+            "req_id": "q-edge-ok-000",
+            "class": "ok",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.264
+          },
+          {
+            "req_id": "q-edge-ok-001",
+            "class": "ok",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.215
+          },
+          {
+            "req_id": "q-edge-ok-002",
+            "class": "ok",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.204
+          },
+          {
+            "req_id": "q-edge-ok-003",
+            "class": "ok",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.209
+          },
+          {
+            "req_id": "q-edge-ok-004",
+            "class": "ok",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.181
+          },
+          {
+            "req_id": "q-edge-ok-005",
+            "class": "ok",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.183
+          },
+          {
+            "req_id": "q-edge-ok-006",
+            "class": "ok",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.17
+          },
+          {
+            "req_id": "q-edge-ok-007",
+            "class": "ok",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.18
+          },
+          {
+            "req_id": "q-edge-ok-008",
+            "class": "ok",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.164
+          },
+          {
+            "req_id": "q-edge-ok-009",
+            "class": "ok",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.17
+          },
+          {
+            "req_id": "q-edge-ok-010",
+            "class": "ok",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.156
+          },
+          {
+            "req_id": "q-edge-ok-011",
+            "class": "ok",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.16
+          },
+          {
+            "req_id": "q-edge-ok-012",
+            "class": "ok",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.191
+          },
+          {
+            "req_id": "q-edge-ok-013",
+            "class": "ok",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.153
+          },
+          {
+            "req_id": "q-edge-ok-014",
+            "class": "ok",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.225
+          },
+          {
+            "req_id": "q-edge-ok-015",
+            "class": "ok",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.221
+          },
+          {
+            "req_id": "q-edge-ok-016",
+            "class": "ok",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.179
+          },
+          {
+            "req_id": "q-edge-ok-017",
+            "class": "ok",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.158
+          },
+          {
+            "req_id": "q-edge-ok-018",
+            "class": "ok",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.158
+          },
+          {
+            "req_id": "q-edge-ok-019",
+            "class": "ok",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.173
+          },
+          {
+            "req_id": "q-edge-ok-020",
+            "class": "ok",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.157
+          },
+          {
+            "req_id": "q-edge-ok-021",
+            "class": "ok",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.161
+          },
+          {
+            "req_id": "q-edge-ok-022",
+            "class": "ok",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.143
+          },
+          {
+            "req_id": "q-edge-ok-023",
+            "class": "ok",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.164
+          },
+          {
+            "req_id": "q-edge-ok-024",
+            "class": "ok",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.106
+          },
+          {
+            "req_id": "q-edge-ok-025",
+            "class": "ok",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.099
+          },
+          {
+            "req_id": "q-edge-ok-026",
+            "class": "ok",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.1
+          },
+          {
+            "req_id": "q-edge-ok-027",
+            "class": "ok",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.103
+          },
+          {
+            "req_id": "q-edge-ok-028",
+            "class": "ok",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.103
+          },
+          {
+            "req_id": "q-edge-ok-029",
+            "class": "ok",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.106
+          },
+          {
+            "req_id": "q-edge-ok-030",
+            "class": "ok",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.101
+          },
+          {
+            "req_id": "q-edge-ok-031",
+            "class": "ok",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.103
+          },
+          {
+            "req_id": "q-edge-ok-032",
+            "class": "ok",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.098
+          },
+          {
+            "req_id": "q-edge-ok-033",
+            "class": "ok",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.097
+          },
+          {
+            "req_id": "q-edge-ok-034",
+            "class": "ok",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.115
+          },
+          {
+            "req_id": "q-edge-ok-035",
+            "class": "ok",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.103
+          },
+          {
+            "req_id": "q-edge-ok-036",
+            "class": "ok",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.1
+          },
+          {
+            "req_id": "q-edge-ok-037",
+            "class": "ok",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.096
+          },
+          {
+            "req_id": "q-edge-ok-038",
+            "class": "ok",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.134
+          },
+          {
+            "req_id": "q-edge-ok-039",
+            "class": "ok",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.102
+          },
+          {
+            "req_id": "q-edge-ok-040",
+            "class": "ok",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.099
+          },
+          {
+            "req_id": "q-edge-ok-041",
+            "class": "ok",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.116
+          },
+          {
+            "req_id": "q-edge-ok-042",
+            "class": "ok",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.1
+          },
+          {
+            "req_id": "q-edge-ok-043",
+            "class": "ok",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.212
+          },
+          {
+            "req_id": "q-edge-ok-044",
+            "class": "ok",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.113
+          },
+          {
+            "req_id": "q-edge-ok-045",
+            "class": "ok",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.106
+          },
+          {
+            "req_id": "q-edge-ok-046",
+            "class": "ok",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.104
+          },
+          {
+            "req_id": "q-edge-ok-047",
+            "class": "ok",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.103
+          },
+          {
+            "req_id": "q-edge-cx-000",
+            "class": "cancelled",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.113
+          },
+          {
+            "req_id": "q-edge-cx-001",
+            "class": "cancelled",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.099
+          },
+          {
+            "req_id": "q-edge-cx-002",
+            "class": "cancelled",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.097
+          },
+          {
+            "req_id": "q-edge-cx-003",
+            "class": "cancelled",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.098
+          },
+          {
+            "req_id": "q-edge-cx-004",
+            "class": "cancelled",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.111
+          },
+          {
+            "req_id": "q-edge-cx-005",
+            "class": "cancelled",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.098
+          },
+          {
+            "req_id": "q-edge-cx-006",
+            "class": "cancelled",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.098
+          },
+          {
+            "req_id": "q-edge-cx-007",
+            "class": "cancelled",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.1
+          },
+          {
+            "req_id": "q-edge-cx-008",
+            "class": "cancelled",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.102
+          },
+          {
+            "req_id": "q-edge-cx-009",
+            "class": "cancelled",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.098
+          },
+          {
+            "req_id": "q-edge-cx-010",
+            "class": "cancelled",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.099
+          },
+          {
+            "req_id": "q-edge-cx-011",
+            "class": "cancelled",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.097
+          },
+          {
+            "req_id": "q-edge-cx-012",
+            "class": "cancelled",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.11
+          },
+          {
+            "req_id": "q-edge-cx-013",
+            "class": "cancelled",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.101
+          },
+          {
+            "req_id": "q-edge-cx-014",
+            "class": "cancelled",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.096
+          },
+          {
+            "req_id": "q-edge-cx-015",
+            "class": "cancelled",
+            "found": true,
+            "served_by": "entry-store",
+            "ms": 0.102
+          },
+          {
+            "req_id": "q-edge-miss-000",
+            "class": "missing",
+            "found": false,
+            "served_by": "entry-store",
+            "ms": 0.108
+          },
+          {
+            "req_id": "q-edge-miss-001",
+            "class": "missing",
+            "found": false,
+            "served_by": "entry-store",
+            "ms": 0.095
+          },
+          {
+            "req_id": "q-edge-miss-002",
+            "class": "missing",
+            "found": false,
+            "served_by": "entry-store",
+            "ms": 0.092
+          },
+          {
+            "req_id": "q-edge-miss-003",
+            "class": "missing",
+            "found": false,
+            "served_by": "entry-store",
+            "ms": 0.107
+          },
+          {
+            "req_id": "q-edge-miss-004",
+            "class": "missing",
+            "found": false,
+            "served_by": "entry-store",
+            "ms": 0.095
+          },
+          {
+            "req_id": "q-edge-miss-005",
+            "class": "missing",
+            "found": false,
+            "served_by": "entry-store",
+            "ms": 0.1
+          },
+          {
+            "req_id": "q-edge-miss-006",
+            "class": "missing",
+            "found": false,
+            "served_by": "entry-store",
+            "ms": 0.11
+          },
+          {
+            "req_id": "q-edge-miss-007",
+            "class": "missing",
+            "found": false,
+            "served_by": "entry-store",
+            "ms": 0.095
+          }
+        ]
+      },
+      "concurrent_burst": {
+        "n": 32,
+        "wall_ms": 2.656,
+        "n_found": 32,
+        "latency_ms": {
+          "n": 32,
+          "min_ms": 1.651,
+          "mean_ms": 1.79,
+          "p50_ms": 1.789,
+          "p95_ms": 1.917,
+          "p99_ms": 1.937,
+          "max_ms": 1.943
+        }
+      }
+    },
+    {
+      "mode": "backend",
+      "workload": {
+        "n_ok": 48,
+        "n_cancel": 16,
+        "client_conn_generations": 1,
+        "workload_tx_frames": 624,
+        "workload_tx_wire_bytes": 59642,
+        "workload_frames_by_link": {
+          "client->entry": 208,
+          "entry->mid": 208,
+          "mid->backend": 208
+        },
+        "workload_bytes_by_link": {
+          "client->entry": 19636,
+          "entry->mid": 20003,
+          "mid->backend": 20003
+        },
+        "owner_store": "backend-result",
+        "owner_live_records_at_query": 64,
+        "archived_of_64": 64
+      },
+      "sequential_queries": {
+        "n": 72,
+        "n_found": 64,
+        "n_miss": 8,
+        "served_by": {
+          "backend-archive": 72
+        },
+        "latency_ms": {
+          "n": 72,
+          "min_ms": 0.277,
+          "mean_ms": 0.362,
+          "p50_ms": 0.317,
+          "p95_ms": 0.536,
+          "p99_ms": 1.012,
+          "max_ms": 1.4
+        },
+        "tx_frames_total": 648,
+        "tx_wire_bytes_total": 80697,
+        "tx_frames_per_query": 9.0,
+        "tx_bytes_per_query": 1120.79,
+        "tx_frames_by_link": {
+          "client->entry": 216,
+          "entry->mid": 216,
+          "mid->backend": 216
+        },
+        "tx_bytes_by_link": {
+          "client->entry": 26899,
+          "entry->mid": 26899,
+          "mid->backend": 26899
+        },
+        "counter_diff": {
+          "frames": {
+            "tx|client->entry|OPEN": 72,
+            "rx|client->entry|OPEN": 72,
+            "tx|entry->mid|OPEN": 72,
+            "rx|entry->mid|OPEN": 72,
+            "tx|mid->backend|OPEN": 72,
+            "rx|mid->backend|OPEN": 72,
+            "tx|mid->backend|MSG": 72,
+            "tx|mid->backend|CLOSE": 72,
+            "rx|mid->backend|MSG": 72,
+            "rx|mid->backend|CLOSE": 72,
+            "tx|entry->mid|MSG": 72,
+            "tx|entry->mid|CLOSE": 72,
+            "rx|entry->mid|MSG": 72,
+            "rx|entry->mid|CLOSE": 72,
+            "tx|client->entry|MSG": 72,
+            "tx|client->entry|CLOSE": 72,
+            "rx|client->entry|MSG": 72,
+            "rx|client->entry|CLOSE": 72
+          },
+          "wire_bytes": {
+            "tx|client->entry": 26899,
+            "rx|client->entry": 26899,
+            "tx|entry->mid": 26899,
+            "rx|entry->mid": 26899,
+            "tx|mid->backend": 26899,
+            "rx|mid->backend": 26899
+          },
+          "store_ops": {
+            "backend|get-hit": 64,
+            "backend|get-miss": 8
+          },
+          "corr_ops": {}
+        },
+        "per_query": [
+          {
+            "req_id": "q-backend-ok-000",
+            "class": "ok",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.583
+          },
+          {
+            "req_id": "q-backend-ok-001",
+            "class": "ok",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.322
+          },
+          {
+            "req_id": "q-backend-ok-002",
+            "class": "ok",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.305
+          },
+          {
+            "req_id": "q-backend-ok-003",
+            "class": "ok",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.313
+          },
+          {
+            "req_id": "q-backend-ok-004",
+            "class": "ok",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.298
+          },
+          {
+            "req_id": "q-backend-ok-005",
+            "class": "ok",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.392
+          },
+          {
+            "req_id": "q-backend-ok-006",
+            "class": "ok",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.432
+          },
+          {
+            "req_id": "q-backend-ok-007",
+            "class": "ok",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.324
+          },
+          {
+            "req_id": "q-backend-ok-008",
+            "class": "ok",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.313
+          },
+          {
+            "req_id": "q-backend-ok-009",
+            "class": "ok",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.306
+          },
+          {
+            "req_id": "q-backend-ok-010",
+            "class": "ok",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.339
+          },
+          {
+            "req_id": "q-backend-ok-011",
+            "class": "ok",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.32
+          },
+          {
+            "req_id": "q-backend-ok-012",
+            "class": "ok",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.42
+          },
+          {
+            "req_id": "q-backend-ok-013",
+            "class": "ok",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.312
+          },
+          {
+            "req_id": "q-backend-ok-014",
+            "class": "ok",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.328
+          },
+          {
+            "req_id": "q-backend-ok-015",
+            "class": "ok",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.497
+          },
+          {
+            "req_id": "q-backend-ok-016",
+            "class": "ok",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.361
+          },
+          {
+            "req_id": "q-backend-ok-017",
+            "class": "ok",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.381
+          },
+          {
+            "req_id": "q-backend-ok-018",
+            "class": "ok",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.307
+          },
+          {
+            "req_id": "q-backend-ok-019",
+            "class": "ok",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.314
+          },
+          {
+            "req_id": "q-backend-ok-020",
+            "class": "ok",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.299
+          },
+          {
+            "req_id": "q-backend-ok-021",
+            "class": "ok",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.378
+          },
+          {
+            "req_id": "q-backend-ok-022",
+            "class": "ok",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.3
+          },
+          {
+            "req_id": "q-backend-ok-023",
+            "class": "ok",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.305
+          },
+          {
+            "req_id": "q-backend-ok-024",
+            "class": "ok",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.365
+          },
+          {
+            "req_id": "q-backend-ok-025",
+            "class": "ok",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.366
+          },
+          {
+            "req_id": "q-backend-ok-026",
+            "class": "ok",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.401
+          },
+          {
+            "req_id": "q-backend-ok-027",
+            "class": "ok",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.328
+          },
+          {
+            "req_id": "q-backend-ok-028",
+            "class": "ok",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.348
+          },
+          {
+            "req_id": "q-backend-ok-029",
+            "class": "ok",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.294
+          },
+          {
+            "req_id": "q-backend-ok-030",
+            "class": "ok",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.298
+          },
+          {
+            "req_id": "q-backend-ok-031",
+            "class": "ok",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.295
+          },
+          {
+            "req_id": "q-backend-ok-032",
+            "class": "ok",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.457
+          },
+          {
+            "req_id": "q-backend-ok-033",
+            "class": "ok",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.846
+          },
+          {
+            "req_id": "q-backend-ok-034",
+            "class": "ok",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.853
+          },
+          {
+            "req_id": "q-backend-ok-035",
+            "class": "ok",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.322
+          },
+          {
+            "req_id": "q-backend-ok-036",
+            "class": "ok",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.407
+          },
+          {
+            "req_id": "q-backend-ok-037",
+            "class": "ok",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.312
+          },
+          {
+            "req_id": "q-backend-ok-038",
+            "class": "ok",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.334
+          },
+          {
+            "req_id": "q-backend-ok-039",
+            "class": "ok",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.349
+          },
+          {
+            "req_id": "q-backend-ok-040",
+            "class": "ok",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.312
+          },
+          {
+            "req_id": "q-backend-ok-041",
+            "class": "ok",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.301
+          },
+          {
+            "req_id": "q-backend-ok-042",
+            "class": "ok",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.292
+          },
+          {
+            "req_id": "q-backend-ok-043",
+            "class": "ok",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.297
+          },
+          {
+            "req_id": "q-backend-ok-044",
+            "class": "ok",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 1.4
+          },
+          {
+            "req_id": "q-backend-ok-045",
+            "class": "ok",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.33
+          },
+          {
+            "req_id": "q-backend-ok-046",
+            "class": "ok",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.338
+          },
+          {
+            "req_id": "q-backend-ok-047",
+            "class": "ok",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.315
+          },
+          {
+            "req_id": "q-backend-cx-000",
+            "class": "cancelled",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.311
+          },
+          {
+            "req_id": "q-backend-cx-001",
+            "class": "cancelled",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.294
+          },
+          {
+            "req_id": "q-backend-cx-002",
+            "class": "cancelled",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.339
+          },
+          {
+            "req_id": "q-backend-cx-003",
+            "class": "cancelled",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.293
+          },
+          {
+            "req_id": "q-backend-cx-004",
+            "class": "cancelled",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.333
+          },
+          {
+            "req_id": "q-backend-cx-005",
+            "class": "cancelled",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.316
+          },
+          {
+            "req_id": "q-backend-cx-006",
+            "class": "cancelled",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.298
+          },
+          {
+            "req_id": "q-backend-cx-007",
+            "class": "cancelled",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.29
+          },
+          {
+            "req_id": "q-backend-cx-008",
+            "class": "cancelled",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.304
+          },
+          {
+            "req_id": "q-backend-cx-009",
+            "class": "cancelled",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.317
+          },
+          {
+            "req_id": "q-backend-cx-010",
+            "class": "cancelled",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.408
+          },
+          {
+            "req_id": "q-backend-cx-011",
+            "class": "cancelled",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.299
+          },
+          {
+            "req_id": "q-backend-cx-012",
+            "class": "cancelled",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.298
+          },
+          {
+            "req_id": "q-backend-cx-013",
+            "class": "cancelled",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.303
+          },
+          {
+            "req_id": "q-backend-cx-014",
+            "class": "cancelled",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.322
+          },
+          {
+            "req_id": "q-backend-cx-015",
+            "class": "cancelled",
+            "found": true,
+            "served_by": "backend-archive",
+            "ms": 0.303
+          },
+          {
+            "req_id": "q-backend-miss-000",
+            "class": "missing",
+            "found": false,
+            "served_by": "backend-archive",
+            "ms": 0.337
+          },
+          {
+            "req_id": "q-backend-miss-001",
+            "class": "missing",
+            "found": false,
+            "served_by": "backend-archive",
+            "ms": 0.304
+          },
+          {
+            "req_id": "q-backend-miss-002",
+            "class": "missing",
+            "found": false,
+            "served_by": "backend-archive",
+            "ms": 0.288
+          },
+          {
+            "req_id": "q-backend-miss-003",
+            "class": "missing",
+            "found": false,
+            "served_by": "backend-archive",
+            "ms": 0.288
+          },
+          {
+            "req_id": "q-backend-miss-004",
+            "class": "missing",
+            "found": false,
+            "served_by": "backend-archive",
+            "ms": 0.281
+          },
+          {
+            "req_id": "q-backend-miss-005",
+            "class": "missing",
+            "found": false,
+            "served_by": "backend-archive",
+            "ms": 0.277
+          },
+          {
+            "req_id": "q-backend-miss-006",
+            "class": "missing",
+            "found": false,
+            "served_by": "backend-archive",
+            "ms": 0.318
+          },
+          {
+            "req_id": "q-backend-miss-007",
+            "class": "missing",
+            "found": false,
+            "served_by": "backend-archive",
+            "ms": 0.32
+          }
+        ]
+      },
+      "concurrent_burst": {
+        "n": 32,
+        "wall_ms": 6.263,
+        "n_found": 32,
+        "latency_ms": {
+          "n": 32,
+          "min_ms": 5.152,
+          "mean_ms": 5.285,
+          "p50_ms": 5.29,
+          "p95_ms": 5.417,
+          "p99_ms": 5.449,
+          "max_ms": 5.459
+        }
+      }
+    }
+  ],
+  "cleanup_benchmarks": [
+    {
+      "mode": "edge",
+      "n": 150,
+      "owner_store": "entry-result",
+      "owner_node": "entry",
+      "ttl_s": 0.8,
+      "put_total": 150,
+      "peak_live": 150,
+      "live_records_at_measurement": 150,
+      "scan_only_pass": {
+        "store": "entry-result",
+        "node": "entry",
+        "round": 1,
+        "scanned": 150,
+        "reaped": 0,
+        "remaining": 150,
+        "sweep_ms": 0.0386
+      },
+      "expiry_reap_pass": {
+        "store": "entry-result",
+        "node": "entry",
+        "round": 2,
+        "scanned": 150,
+        "reaped": 150,
+        "remaining": 0,
+        "sweep_ms": 0.1055
+      },
+      "scan_cost_us_per_record": 0.257,
+      "reap_cost_us_per_record": 0.703,
+      "backend_job_reclaim_wall_ms": 284.602,
+      "registry_residual_after": {
+        "entry": 0,
+        "mid": 0,
+        "backend_jobs": 0
+      },
+      "corr_ops": {
+        "entry|create": 150,
+        "mid|create": 150,
+        "backend|job-create": 150,
+        "mid|delete": 150,
+        "entry|delete": 150,
+        "backend|job-delete": 150
+      },
+      "store_ops": {
+        "entry|put": 150,
+        "entry|delete-sweep": 150
+      },
+      "workload_tx_frames": 1350,
+      "workload_tx_wire_bytes": 134823,
+      "workload_frames_by_link": {
+        "client->entry": 450,
+        "entry->mid": 450,
+        "mid->backend": 450
+      },
+      "workload_bytes_by_link": {
+        "client->entry": 44941,
+        "entry->mid": 44941,
+        "mid->backend": 44941
+      },
+      "sweep_log_tail": [
+        {
+          "store": "entry-result",
+          "node": "entry",
+          "round": 1,
+          "scanned": 150,
+          "reaped": 0,
+          "remaining": 150,
+          "sweep_ms": 0.0386
+        },
+        {
+          "store": "entry-result",
+          "node": "entry",
+          "round": 2,
+          "scanned": 150,
+          "reaped": 150,
+          "remaining": 0,
+          "sweep_ms": 0.1055
+        }
+      ]
+    },
+    {
+      "mode": "backend",
+      "n": 150,
+      "owner_store": "backend-result",
+      "owner_node": "backend",
+      "ttl_s": 0.8,
+      "put_total": 150,
+      "peak_live": 150,
+      "live_records_at_measurement": 150,
+      "scan_only_pass": {
+        "store": "backend-result",
+        "node": "backend",
+        "round": 1,
+        "scanned": 150,
+        "reaped": 0,
+        "remaining": 150,
+        "sweep_ms": 0.0295
+      },
+      "expiry_reap_pass": {
+        "store": "backend-result",
+        "node": "backend",
+        "round": 2,
+        "scanned": 150,
+        "reaped": 150,
+        "remaining": 0,
+        "sweep_ms": 0.1032
+      },
+      "scan_cost_us_per_record": 0.197,
+      "reap_cost_us_per_record": 0.688,
+      "backend_job_reclaim_wall_ms": 289.175,
+      "registry_residual_after": {
+        "entry": 0,
+        "mid": 0,
+        "backend_jobs": 0
+      },
+      "corr_ops": {
+        "entry|create": 150,
+        "mid|create": 150,
+        "backend|job-create": 150,
+        "mid|delete": 150,
+        "entry|delete": 150,
+        "backend|job-delete": 150
+      },
+      "store_ops": {
+        "backend|put": 150,
+        "backend|delete-sweep": 150
+      },
+      "workload_tx_frames": 1350,
+      "workload_tx_wire_bytes": 140217,
+      "workload_frames_by_link": {
+        "client->entry": 450,
+        "entry->mid": 450,
+        "mid->backend": 450
+      },
+      "workload_bytes_by_link": {
+        "client->entry": 46739,
+        "entry->mid": 46739,
+        "mid->backend": 46739
+      },
+      "sweep_log_tail": [
+        {
+          "store": "backend-result",
+          "node": "backend",
+          "round": 1,
+          "scanned": 150,
+          "reaped": 0,
+          "remaining": 150,
+          "sweep_ms": 0.0295
+        },
+        {
+          "store": "backend-result",
+          "node": "backend",
+          "round": 2,
+          "scanned": 150,
+          "reaped": 150,
+          "remaining": 0,
+          "sweep_ms": 0.1032
+        }
+      ]
+    }
+  ],
+  "tests": {
+    "command": "python3 -m unittest discover -s tests -v",
+    "returncode": 0,
+    "ran": 9,
+    "status": "OK",
+    "tail": "test_s1_disconnect_cancel_edge (test_chain.ChainScenarioTests.test_s1_disconnect_cancel_edge) ... link client->entry dropped (drop #1)\nok\ntest_s2_late_result_backend (test_chain.ChainScenarioTests.test_s2_late_result_backend) ... link client->entry dropped (drop #1)\nok\ntest_s2_late_result_edge (test_chain.ChainScenarioTests.test_s2_late_result_edge) ... link client->entry dropped (drop #1)\nok\ntest_s3_sequential_reconnect_backend (test_chain.ChainScenarioTests.test_s3_sequential_reconnect_backend) ... link entry->mid dropped (drop #1)\nlink mid->backend dropped (drop #1)\nok\ntest_s3_sequential_reconnect_edge (test_chain.ChainScenarioTests.test_s3_sequential_reconnect_edge) ... link entry->mid dropped (drop #1)\nlink mid->backend dropped (drop #1)\nok\ntest_ttl_sweep_cleans_archive_and_query_misses (test_chain.ChainScenarioTests.test_ttl_sweep_cleans_archive_and_query_misses) ... ok\n\n----------------------------------------------------------------------\nRan 9 tests in 14.376s\n\nOK"
+  },
+  "overall_pass": true
+}
